@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>IrriCheck — Agricef</title>
-<!-- APP VERSION: 1.1.0 -->
+<!-- APP VERSION: 1.1.1 -->
 <meta name="description" content="Avaliação de assertividade e espaçamento do irrigador de mudas de eucalipto">
 <meta name="theme-color" content="#2d6a1f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -95,6 +95,26 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 380px) { .grid2 { grid-template-columns: 1fr; } }
 
+/* Landscape optimization */
+@media (orientation: landscape) and (max-height: 500px) {
+  header { height: 48px; }
+  .header-logo { height: 34px; }
+  .logo-name { font-size: 15px; }
+  .logo-sub { font-size: 10px; }
+  .tabs { top: 48px; }
+  .tab-btn { height: 40px; font-size: 10px; }
+  .tab-btn .tab-icon { font-size: 15px; }
+  .main { max-width: 900px; padding: 12px 14px 60px; }
+  .counter-card { padding: 10px 12px; }
+  .counter-color-bar { min-height: 44px; }
+  .counter-name { font-size: 14px; }
+  .ctr-btn { width: 48px; height: 48px; font-size: 26px; }
+  .ctr-edit { width: 64px; max-width: 64px; flex: 0 0 64px; font-size: 19px; padding: 8px 4px; }
+  .counter-body { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .counter-name { flex: 1; }
+  .counter-controls { flex: 0 0 auto; }
+}
+
 .btn-next { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px; margin-top: 6px; background: var(--green-mid); color: #fff; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 12px rgba(45,106,31,0.35); touch-action: manipulation; user-select: none; -webkit-user-select: none; font-family: inherit; transition: transform 0.1s; }
 .btn-next:active { transform: scale(0.97); }
 
@@ -111,12 +131,19 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .field-del-btn { width: 36px; height: 36px; background: #fde8e8; border: none; border-radius: 50%; cursor: pointer; color: var(--red); font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; touch-action: manipulation; }
 .add-field-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 14px; margin-top: 4px; background: var(--surface3); border: 1.5px dashed var(--border2); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--green-mid); cursor: pointer; touch-action: manipulation; font-family: inherit; }
 
-.counter-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
-.counter-color-bar { width: 6px; min-height: 64px; border-radius: 3px; flex-shrink: 0; }
-.counter-info { flex: 1; min-width: 0; }
-.counter-name { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.counter-controls { display: flex; align-items: center; flex-shrink: 0; }
-.ctr-btn { width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 36px; font-weight: 300; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background 0.12s, transform 0.1s; }
+.counter-card {
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px; margin-bottom: 12px;
+  display: flex; align-items: stretch; gap: 12px;
+}
+.counter-color-bar { width: 6px; border-radius: 3px; flex-shrink: 0; align-self: stretch; min-height: 56px; }
+.counter-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.counter-name {
+  font-size: 15px; font-weight: 700; line-height: 1.25;
+  word-break: break-word; overflow-wrap: anywhere; white-space: normal;
+}
+.counter-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.ctr-btn { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 30px; font-weight: 300; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; flex-shrink: 0; transition: background 0.12s, transform 0.1s; }
 .ctr-btn:active { transform: scale(0.90); background: #d0d8d0; }
 .ctr-val { font-size: 36px; font-weight: 800; min-width: 60px; text-align: center; }
 .total-pill { background: var(--surface); border-radius: 99px; padding: 8px 18px; font-size: 14px; font-weight: 600; color: var(--text2); box-shadow: var(--shadow); text-align: center; margin: 4px 0 18px; }
@@ -131,7 +158,14 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .fp-btn { width: 52px; height: 52px; border-radius: 50%; border: 2px solid #c07a10; background: #fff2d8; color: #8a5010; font-size: 26px; font-weight: 300; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fp-btn:active { transform: scale(0.90); }
 .fp-val { font-size: 30px; font-weight: 800; min-width: 48px; text-align: center; color: #8a5010; }
-.ctr-edit { width: 56px; padding: 8px 4px; font-size: 20px; font-weight: 800; text-align: center; border: 2px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface3); color: var(--text); -webkit-appearance: none; appearance: none; }
+.ctr-edit {
+  width: 72px; max-width: 72px; flex: 0 0 72px;
+  padding: 10px 4px; font-size: 22px; font-weight: 800; text-align: center;
+  border: 2px solid var(--border2); border-radius: var(--radius-sm);
+  background: var(--surface3); color: var(--text);
+  -webkit-appearance: none; appearance: none; -moz-appearance: textfield;
+}
+.ctr-edit::-webkit-outer-spin-button, .ctr-edit::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .ctr-edit:focus { border-color: var(--green-mid); background: #fff; outline: none; }
 .total-pill strong { color: var(--green); font-size: 17px; }
 
@@ -677,11 +711,13 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
       div.className = 'counter-card';
       div.innerHTML =
         '<div class="counter-color-bar" style="background:' + f.color + '"></div>' +
-        '<div class="counter-info"><div class="counter-name">' + (f.name || '\u2014') + '</div></div>' +
-        '<div class="counter-controls">' +
-          '<button class="ctr-btn" data-id="' + f.id + '" data-delta="-1">\u2212</button>' +
-          '<input class="ctr-edit" type="number" inputmode="numeric" min="0" value="' + val + '" data-edit-id="' + f.id + '">' +
-          '<button class="ctr-btn" data-id="' + f.id + '" data-delta="1">+</button>' +
+        '<div class="counter-body">' +
+          '<div class="counter-name">' + (f.name || '\u2014') + '</div>' +
+          '<div class="counter-controls">' +
+            '<button class="ctr-btn" data-id="' + f.id + '" data-delta="-1">\u2212</button>' +
+            '<input class="ctr-edit" type="number" inputmode="numeric" min="0" value="' + val + '" data-edit-id="' + f.id + '">' +
+            '<button class="ctr-btn" data-id="' + f.id + '" data-delta="1">+</button>' +
+          '</div>' +
         '</div>';
       list.appendChild(div);
     });

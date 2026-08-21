@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#f0f4f0",
   "theme_color": "#2d6a1f",
-  "orientation": "portrait",
+  "orientation": "any",
   "lang": "pt-BR",
   "categories": ["productivity"],
   "icons": [

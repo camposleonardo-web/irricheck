@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>IrriCheck — Agricef</title>
-<!-- APP VERSION: 1.0.8 -->
+<!-- APP VERSION: 1.1.0 -->
 <meta name="description" content="Avaliação de assertividade e espaçamento do irrigador de mudas de eucalipto">
 <meta name="theme-color" content="#2d6a1f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -51,7 +51,14 @@
   --radius: 14px; --radius-sm: 9px;
   --shadow: 0 2px 10px rgba(0,0,0,0.08); --shadow-md: 0 4px 20px rgba(0,0,0,0.12);
 }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+  overscroll-behavior: none;
+}
+html { overscroll-behavior-y: contain; }
 
 header { background: #fff; padding: 0 16px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 20; height: 64px; box-shadow: 0 2px 10px rgba(0,0,0,0.12); border-bottom: 3px solid #2d6a1f; }
 .header-logo { height: 44px; width: auto; object-fit: contain; flex-shrink: 0; }
@@ -113,6 +120,19 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .ctr-btn:active { transform: scale(0.90); background: #d0d8d0; }
 .ctr-val { font-size: 36px; font-weight: 800; min-width: 60px; text-align: center; }
 .total-pill { background: var(--surface); border-radius: 99px; padding: 8px 18px; font-size: 14px; font-weight: 600; color: var(--text2); box-shadow: var(--shadow); text-align: center; margin: 4px 0 18px; }
+.fp-card {
+  background: #fff8e8; border: 2px dashed #c07a10; border-radius: var(--radius);
+  padding: 16px; margin: 16px 0 12px; display: flex; align-items: center; gap: 12px;
+}
+.fp-info { flex: 1; min-width: 0; }
+.fp-name { font-size: 16px; font-weight: 700; color: #8a5010; }
+.fp-sub { font-size: 11px; color: #a07030; margin-top: 2px; line-height: 1.3; }
+.fp-controls { display: flex; align-items: center; flex-shrink: 0; }
+.fp-btn { width: 52px; height: 52px; border-radius: 50%; border: 2px solid #c07a10; background: #fff2d8; color: #8a5010; font-size: 26px; font-weight: 300; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.fp-btn:active { transform: scale(0.90); }
+.fp-val { font-size: 30px; font-weight: 800; min-width: 48px; text-align: center; color: #8a5010; }
+.ctr-edit { width: 56px; padding: 8px 4px; font-size: 20px; font-weight: 800; text-align: center; border: 2px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface3); color: var(--text); -webkit-appearance: none; appearance: none; }
+.ctr-edit:focus { border-color: var(--green-mid); background: #fff; outline: none; }
 .total-pill strong { color: var(--green); font-size: 17px; }
 
 /* LIMITS */
@@ -362,6 +382,20 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
     <div class="total-pill">
       Linha atual: <strong id="line-total">0</strong> plantas &nbsp;|&nbsp; Total geral: <strong id="total-avaliado">0</strong>
     </div>
+
+    <div class="section-header">Registro Independente</div>
+    <div class="fp-card">
+      <div class="fp-info">
+        <div class="fp-name">⚠️ Falso Positivo</div>
+        <div class="fp-sub">Acionamento em planta daninha — não entra na contagem geral</div>
+      </div>
+      <div class="fp-controls">
+        <button class="fp-btn" id="fp-minus">−</button>
+        <span class="fp-val" id="fp-val">0</span>
+        <button class="fp-btn" id="fp-plus">+</button>
+      </div>
+    </div>
+
     <button class="btn-next" data-goto="espacamento">Próximo: Espaçamento →</button>
   </div>
 
@@ -451,6 +485,29 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   // LINE NAMES by config
   const LINE_NAMES = { 1: ['Central'], 2: ['Esquerda','Direita'], 3: ['Esquerda','Central','Direita'] };
 
+  // ── PERSIST FIELD DEFINITIONS (improvement #4) ──────────────────────
+  const FIELDS_KEY = 'irricheck_fields';
+  function saveFieldDefs() {
+    try { localStorage.setItem(FIELDS_KEY, JSON.stringify({ fields: fields, nextId: nextId })); } catch(e) {}
+  }
+  function loadFieldDefs() {
+    try {
+      const raw = localStorage.getItem(FIELDS_KEY);
+      if (!raw) return;
+      const obj = JSON.parse(raw);
+      if (obj && Array.isArray(obj.fields) && obj.fields.length) {
+        fields = obj.fields;
+        nextId = obj.nextId || (Math.max.apply(null, fields.map(function(f){return f.id;})) + 1);
+      }
+    } catch(e) {}
+  }
+
+  // ── FALSE POSITIVE (improvement #3) — independent counter ───────────
+  let falsePositive = 0;
+
+  // Track which report is being edited (improvement #2)
+  let editingReportId = null;
+
   // counts[lineIdx][fieldId] = number
   let counts = {};   // populated in initCounts()
   let activeLineIdx = 0;
@@ -522,8 +579,8 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   document.getElementById('add-field-btn').addEventListener('click', () => {
     const nid = nextId++;
     fields.push({ id: nid, name: 'Nova classificação', color: COLORS[fields.length % COLORS.length] });
-    // init count for this field in all lines
     Object.keys(counts).forEach(l => { counts[l][nid] = 0; });
+    saveFieldDefs();
     renderEditor(); renderCounters();
   });
   function renderEditor() {
@@ -548,13 +605,13 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   function deleteField(id) {
     if (fields.length <= 1) return;
     fields = fields.filter(f => f.id !== id);
-    // remove from counts
     Object.keys(counts).forEach(l => { delete counts[l][id]; });
+    saveFieldDefs();
     renderEditor(); renderCounters();
   }
   function renameField(id, val) {
     const f = fields.find(f => f.id === id);
-    if (f) { f.name = val; renderCounters(); }
+    if (f) { f.name = val; saveFieldDefs(); renderCounters(); }
   }
 
   // ── COLOR POPUP ───────────────────────────────────────
@@ -574,7 +631,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   }
   function pickColor(color) {
     const f = fields.find(f => f.id === colorTargetId);
-    if (f) { f.color = color; renderEditor(); renderCounters(); }
+    if (f) { f.color = color; saveFieldDefs(); renderEditor(); renderCounters(); }
     closeColorPopup();
   }
   function closeColorPopup() {
@@ -610,40 +667,79 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   // ── COUNTERS ──────────────────────────────────────────────
   function renderCounters() {
     if (!counts[activeLineIdx]) counts[activeLineIdx] = {};
-    fields.forEach(f => { if (counts[activeLineIdx][f.id] === undefined) counts[activeLineIdx][f.id] = 0; });
+    fields.forEach(function(f) { if (counts[activeLineIdx][f.id] === undefined) counts[activeLineIdx][f.id] = 0; });
 
     const list = document.getElementById('counters-list');
     list.innerHTML = '';
-    fields.forEach(f => {
+    fields.forEach(function(f) {
       const val = counts[activeLineIdx][f.id] || 0;
       const div = document.createElement('div');
       div.className = 'counter-card';
-      div.innerHTML = `
-        <div class="counter-color-bar" style="background:${f.color}"></div>
-        <div class="counter-info"><div class="counter-name">${f.name || '\u2014'}</div></div>
-        <div class="counter-controls">
-          <button class="ctr-btn" data-id="${f.id}" data-delta="-1">−</button>
-          <span class="ctr-val" id="cval-${f.id}">${val}</span>
-          <button class="ctr-btn" data-id="${f.id}" data-delta="1">+</button>
-        </div>`;
+      div.innerHTML =
+        '<div class="counter-color-bar" style="background:' + f.color + '"></div>' +
+        '<div class="counter-info"><div class="counter-name">' + (f.name || '\u2014') + '</div></div>' +
+        '<div class="counter-controls">' +
+          '<button class="ctr-btn" data-id="' + f.id + '" data-delta="-1">\u2212</button>' +
+          '<input class="ctr-edit" type="number" inputmode="numeric" min="0" value="' + val + '" data-edit-id="' + f.id + '">' +
+          '<button class="ctr-btn" data-id="' + f.id + '" data-delta="1">+</button>' +
+        '</div>';
       list.appendChild(div);
     });
-    list.querySelectorAll('.ctr-btn').forEach(btn =>
-      btn.addEventListener('click', function () {
+
+    // +/- buttons
+    list.querySelectorAll('.ctr-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
         const fid = parseInt(this.dataset.id);
         if (!counts[activeLineIdx]) counts[activeLineIdx] = {};
         counts[activeLineIdx][fid] = Math.max(0, (counts[activeLineIdx][fid] || 0) + parseInt(this.dataset.delta));
-        document.getElementById('cval-' + fid).textContent = counts[activeLineIdx][fid];
-        const lt = document.getElementById('line-total');
-        const ta = document.getElementById('total-avaliado');
-        if (lt) lt.textContent = getLineCount(activeLineIdx);
-        if (ta) ta.textContent = getTotalCount();
-      }));
+        const inp = list.querySelector('input[data-edit-id="' + fid + '"]');
+        if (inp) inp.value = counts[activeLineIdx][fid];
+        updateCounterTotals();
+      });
+    });
+
+    // Editable number inputs (improvement #1)
+    list.querySelectorAll('.ctr-edit').forEach(function(inp) {
+      inp.addEventListener('input', function() {
+        const fid = parseInt(this.dataset.editId);
+        let v = parseInt(this.value);
+        if (isNaN(v) || v < 0) v = 0;
+        if (!counts[activeLineIdx]) counts[activeLineIdx] = {};
+        counts[activeLineIdx][fid] = v;
+        updateCounterTotals();
+      });
+      inp.addEventListener('blur', function() {
+        const fid = parseInt(this.dataset.editId);
+        let v = parseInt(this.value);
+        if (isNaN(v) || v < 0) v = 0;
+        this.value = v;
+        counts[activeLineIdx][fid] = v;
+        updateCounterTotals();
+      });
+      inp.addEventListener('focus', function() { this.select(); });
+    });
+
+    updateCounterTotals();
+  }
+
+  function updateCounterTotals() {
     const lt = document.getElementById('line-total');
     const ta = document.getElementById('total-avaliado');
     if (lt) lt.textContent = getLineCount(activeLineIdx);
     if (ta) ta.textContent = getTotalCount();
   }
+
+  // ── FALSE POSITIVE handlers (improvement #3) ──────────────────────
+  function renderFalsePositive() {
+    const el = document.getElementById('fp-val');
+    if (el) el.textContent = falsePositive;
+  }
+  (function bindFP() {
+    const plus  = document.getElementById('fp-plus');
+    const minus = document.getElementById('fp-minus');
+    if (plus)  plus.addEventListener('click',  function(){ falsePositive++; renderFalsePositive(); });
+    if (minus) minus.addEventListener('click', function(){ falsePositive = Math.max(0, falsePositive-1); renderFalsePositive(); });
+  })();
 
   // ── SPACING — stable DOM, no re-render while typing ───
   function getLimits(type) {
@@ -931,6 +1027,11 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         txt += '    \u2022 ' + (f.name||'\u2014') + ': *' + cnt + '* (' + pct + '%)' + NL;
       });
     }
+    if (falsePositive > 0) {
+      txt += SEP;
+      txt += '\u26A0\uFE0F *FALSO POSITIVO:* ' + falsePositive + NL;
+      txt += '  _(planta daninha \u2014 fora da contagem geral)_' + NL;
+    }
     if (spP) {
       const outP = spP.vals.filter(function(v){ return isOutOfRange(v,limP); }).length;
       txt += SEP;
@@ -1046,6 +1147,21 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         </div>
       </div>`;
 
+    // False positive block (independent count)
+    const fpBlock = falsePositive > 0
+      ? '<div style="background:#fff8e8;border:2px dashed #c07a10;border-radius:var(--radius-sm);padding:12px 14px;margin-top:12px">' +
+        '<div style="font-size:12px;font-weight:700;color:#8a5010;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">\u26A0\uFE0F Falso Positivo (independente)</div>' +
+        '<div style="font-size:22px;font-weight:800;color:#8a5010">' + falsePositive + '</div>' +
+        '<div style="font-size:11px;color:#a07030;margin-top:2px">Acionamentos em planta daninha \u2014 n\u00e3o inclu\u00eddos na contagem geral</div>' +
+        '</div>'
+      : '';
+
+    // Observations block (improvement #5)
+    const obsBlock = obs
+      ? '<div style="margin-top:12px"><div class="section-header" style="margin:10px 0 6px">Observa\u00e7\u00f5es</div>' +
+        '<div class="obs-box">' + obs + '</div></div>'
+      : '';
+
     // Build per-line pages: one print-page per line
     let perLinePages = '';
     // totalPages = nLines (one per line) + (global if >1) + 2 spacing = nLines+1+2 or 1+2
@@ -1071,6 +1187,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
           '<div class="total-summary">Total avaliado — ' + lname + ': <strong>' + lTotal + '</strong> plantas</div>' +
           '<div class="res-grid">' + lCards + '</div>' +
           (lTotal > 0 ? '<div class="chart-card"><div class="chart-title">' + lname + ' — Distribuição</div><div class="pie-wrap"><canvas id="chart-pie-' + li + '"></canvas></div></div>' : '') +
+          (nLines === 1 ? fpBlock + obsBlock : '') +
         '</div>';
     }
 
@@ -1090,6 +1207,8 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
           '<div class="res-grid">' + cardsHTML + '</div>' +
           (total > 0 ? '<div class="chart-card"><div class="chart-title">Global — Distribuição (todas as linhas)</div><div class="pie-wrap"><canvas id="chart-pie-global"></canvas></div></div>' : '') +
           lineBreakdownHTML +
+          fpBlock +
+          obsBlock +
         '</div>'
       : '') +
 
@@ -1193,18 +1312,33 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 
   // ── RESET ─────────────────────────────────────────────
   document.getElementById('btn-reset').addEventListener('click', ()=>{
-    const hasData = getTotalCount()>0 || espPlantas.length>0 || espLinhas.length>0;
+    const hasData = getTotalCount()>0 || espPlantas.length>0 || espLinhas.length>0 || falsePositive>0;
     if (hasData) {
       syncSpValues('plantas'); syncSpValues('linhas');
       const snap = snapshotSession();
       const hist = loadHistory();
-      hist.unshift(snap);
+      if (editingReportId !== null) {
+        // Overwrite the report being edited (improvement #2)
+        const i = hist.findIndex(function(s){ return s.id == editingReportId; });
+        if (i !== -1) {
+          snap.id = editingReportId;              // keep same id
+          snap.savedAt = new Date().toISOString(); // update timestamp
+          hist[i] = snap;
+        } else {
+          hist.unshift(snap);
+        }
+      } else {
+        hist.unshift(snap);
+      }
       if (hist.length > 50) hist.length = 50;
       saveHistory(hist);
       populateHistorySelect();
     }
+    editingReportId = null;
     initCounts(getNLines());
     activeLineIdx = 0;
+    falsePositive = 0;
+    renderFalsePositive();
     espPlantas=[]; espLinhas=[];
     renderLineTabs(); renderCounters(); renderSpRows('plantas'); renderSpRows('linhas');
     ['f-tecnico','f-cliente','f-talhao','f-vel','f-obs','f-clone',
@@ -1243,6 +1377,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
       clima: gv('f-clima'),
       obs: gv('f-obs'),
       clone: gv('f-clone'),
+      falsePositive: falsePositive,
       fields: JSON.parse(JSON.stringify(fields)),
       counts: JSON.parse(JSON.stringify(counts)),
       espPlantas: JSON.parse(JSON.stringify(espPlantas)),
@@ -1301,6 +1436,11 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
     // Restore counters
     fields = snap.fields.map(f => Object.assign({}, f));
     nextId = Math.max(...fields.map(f=>f.id)) + 1;
+    // Restore false positive
+    falsePositive = snap.falsePositive || 0;
+    renderFalsePositive();
+    // Mark as editing this report (improvement #2)
+    editingReportId = snap.id;
     // Restore per-line counts
     if (snap.counts) {
       counts = JSON.parse(JSON.stringify(snap.counts));
@@ -1426,6 +1566,10 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         '<div class="divider"></div>' +
         '<div class="section-header">Espaçamento entre linhas</div>' +
         spCard(spL, limL) +
+        (snap.falsePositive > 0 ? '<div class="divider"></div><div class="section-header">Registro Independente</div>' +
+          '<div style="background:#fff8e8;border:2px dashed #c07a10;border-radius:var(--radius-sm);padding:12px 14px">' +
+          '<div style="font-size:12px;font-weight:700;color:#8a5010;text-transform:uppercase;margin-bottom:4px">⚠️ Falso Positivo</div>' +
+          '<div style="font-size:22px;font-weight:800;color:#8a5010">' + snap.falsePositive + '</div></div>' : '') +
         (snap.obs ? '<div class="divider"></div><div class="section-header">Observações</div><div class="obs-box">' + snap.obs + '</div>' : '') +
         '<div class="divider"></div>' +
         '<button class="btn-next hist-edit-btn" data-snap-id="' + snap.id + '" style="margin-top:0">✏️ Editar este relatório</button>' +
@@ -1463,11 +1607,28 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   });
 
   // ── INIT ──────────────────────────────────────────────
-  document.getElementById('f-data').value=new Date().toISOString().split('T')[0];
+  loadFieldDefs();                 // improvement #4: restore saved classifications
+  document.getElementById('f-data').value = new Date().toISOString().split('T')[0];
   initCounts(getNLines());
   renderLineTabs();
   renderCounters();
+  renderFalsePositive();
   populateHistorySelect();
+
+  // improvement #6: extra guard against pull-to-refresh on Android
+  let touchStartY = 0;
+  document.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e) {
+    if (e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - touchStartY;
+    const scroller = document.scrollingElement || document.documentElement;
+    // Block downward pull when already at the very top
+    if (dy > 0 && scroller.scrollTop <= 0) {
+      e.preventDefault();
+    }
+  }, { passive: false });
 })();
 </script>
 

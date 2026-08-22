@@ -1,5 +1,5 @@
 // Mude este número a cada atualização do app
-const VERSION = '1.2.0';
+const VERSION = '1.4.0';
 const CACHE = 'irricheck-' + VERSION;
 
 const FILES = [

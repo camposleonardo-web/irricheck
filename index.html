@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>IrriCheck — Agricef</title>
-<!-- APP VERSION: 1.1.2 -->
+<!-- APP VERSION: 1.2.0 -->
 <meta name="description" content="Avaliação de assertividade e espaçamento do irrigador de mudas de eucalipto">
 <meta name="theme-color" content="#2d6a1f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,6 +15,28 @@
 <link rel="apple-touch-icon" id="apple-icon">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
+.update-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 2000;
+  background: #1a5c8a; color: #fff;
+  padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 3px 16px rgba(0,0,0,0.35);
+  transform: translateY(-100%); transition: transform 0.3s ease;
+}
+.update-banner.show { transform: translateY(0); }
+.update-banner-text { flex: 1; }
+.update-banner-text strong { display: block; font-size: 14px; font-weight: 700; }
+.update-banner-text span { font-size: 12px; opacity: 0.85; }
+.update-banner-btn {
+  background: #7fd6ff; color: #0a3550; border: none;
+  padding: 10px 16px; border-radius: 8px;
+  font-size: 14px; font-weight: 800; cursor: pointer;
+  touch-action: manipulation; flex-shrink: 0; font-family: inherit;
+}
+.update-banner-close {
+  background: none; border: none; color: rgba(255,255,255,0.6);
+  font-size: 22px; cursor: pointer; padding: 4px; flex-shrink: 0;
+  touch-action: manipulation;
+}
 .pwa-banner {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
   background: #1a3a12; color: #fff;
@@ -125,7 +147,21 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .line-tab:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .fields-editor { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
 .fields-editor-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
-.field-edit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.field-edit-block { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px; }
+.field-edit-block:last-of-type { border-bottom: none; }
+.field-edit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.flag-row { display: flex; gap: 8px; padding-left: 44px; }
+.flag-btn {
+  flex: 1; padding: 8px 6px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border2); background: var(--surface3);
+  font-size: 12px; font-weight: 700; color: var(--text2);
+  cursor: pointer; touch-action: manipulation; font-family: inherit;
+  transition: all 0.15s;
+}
+.flag-btn.flag-hit.on { background: var(--green-light); border-color: var(--green-mid); color: var(--green); }
+.flag-btn.flag-vision.on { background: #e3edfa; border-color: #185FA5; color: #14508c; }
+.flag-legend { font-size: 11px; color: var(--text2); line-height: 1.45; margin-bottom: 14px; background: var(--surface3); border-radius: var(--radius-sm); padding: 10px 12px; }
+.flag-legend b { color: var(--text); }
 .color-dot-btn { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.8); cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.2); touch-action: manipulation; outline: none; }
 .field-edit-row input[type=text] { flex: 1; padding: 10px 12px; font-size: 15px; }
 .field-del-btn { width: 36px; height: 36px; background: #fde8e8; border: none; border-radius: 50%; cursor: pointer; color: var(--red); font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; touch-action: manipulation; }
@@ -247,6 +283,17 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .sp-stat-row .v.out { color: var(--red); }
 .obs-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; color: var(--text2); margin-top: 10px; border-left: 3px solid var(--green-mid); }
 .total-summary { background: var(--green-light); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 14px; color: var(--green); margin-bottom: 14px; text-align: center; font-weight: 600; }
+.kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 14px; }
+.kpi-card { border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; border: 2px solid; }
+.kpi-oper { background: var(--green-light); border-color: var(--green-mid); }
+.kpi-visao { background: #e3edfa; border-color: #185FA5; }
+.kpi-pct { font-size: 30px; font-weight: 800; line-height: 1; }
+.kpi-oper .kpi-pct { color: var(--green); }
+.kpi-visao .kpi-pct { color: #14508c; }
+.kpi-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 6px; }
+.kpi-oper .kpi-label { color: var(--green); }
+.kpi-visao .kpi-label { color: #14508c; }
+.kpi-frac { font-size: 11px; margin-top: 3px; opacity: 0.75; }
 .total-summary strong { font-size: 20px; font-weight: 800; }
 
 /* ACTION BUTTONS */
@@ -414,6 +461,10 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
     <button class="edit-toggle" id="toggle-editor-btn">✏️ Editar classificações</button>
     <div class="fields-editor" id="fields-editor" style="display:none">
       <div class="fields-editor-title">Classificações de resultado</div>
+      <div class="flag-legend">
+        <b>✓ Acerto</b> — conta como sucesso na assertividade.<br>
+        <b>👁 Visão</b> — depende do sistema de visão; entra na base da <i>Assertividade do Sistema de Visão</i>.
+      </div>
       <div id="field-edit-list"></div>
       <button class="add-field-row" id="add-field-btn">＋ Nova classificação</button>
     </div>
@@ -520,13 +571,15 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   const COLORS = ['#2d6a1f','#1a6e3c','#0f6e8c','#185FA5','#5a4db8','#8b3a8b','#b83a5a','#b02020','#c0521a','#8a5010','#7a7a00','#3a6b6b','#444444','#1a3a5c','#6b3a1a'];
 
   // field definitions (shared across all lines)
+  // hit   = conta como acerto na assertividade
+  // vision = depende do sistema de visao (entra na base da assertividade de visao)
   let fields = [
-    { id: 1, name: 'Acertou',                       color: '#2d6a1f' },
-    { id: 2, name: 'Errou',                          color: '#b02020' },
-    { id: 3, name: 'Acertou por Tempo',              color: '#185FA5' },
-    { id: 4, name: 'Linha ou Trator Desalinhado',    color: '#8a5010' },
-    { id: 5, name: 'Desnível de Terreno',            color: '#8b3a8b' },
-    { id: 6, name: 'Padrão de Planta',               color: '#5a4db8' },
+    { id: 1, name: 'Acertou',                     color: '#2d6a1f', hit: true,  vision: true  },
+    { id: 2, name: 'Errou',                        color: '#b02020', hit: false, vision: true  },
+    { id: 3, name: 'Acertou por Tempo',            color: '#185FA5', hit: true,  vision: false },
+    { id: 4, name: 'Linha ou Trator Desalinhado',  color: '#8a5010', hit: false, vision: false },
+    { id: 5, name: 'Desnível de Terreno',          color: '#8b3a8b', hit: false, vision: false },
+    { id: 6, name: 'Padrão de Planta',             color: '#5a4db8', hit: false, vision: false },
   ];
   let nextId = 7;
 
@@ -544,10 +597,62 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
       if (!raw) return;
       const obj = JSON.parse(raw);
       if (obj && Array.isArray(obj.fields) && obj.fields.length) {
-        fields = obj.fields;
+        fields = obj.fields.map(function(f) {
+          // migrate old saved defs that lack the flags
+          if (f.hit === undefined)    f.hit    = /acert/i.test(f.name || '');
+          if (f.vision === undefined) f.vision = /acertou$|errou/i.test((f.name||'').trim());
+          return f;
+        });
         nextId = obj.nextId || (Math.max.apply(null, fields.map(function(f){return f.id;})) + 1);
       }
     } catch(e) {}
+  }
+
+  // ── ASSERTIVIDADE CALCULATIONS ──────────────────────────────────────
+  // Operational: hits / all counted (false positive excluded by design)
+  function calcOperacional(scopeCounts, nLines) {
+    let hits = 0, tot = 0;
+    for (let l = 0; l < nLines; l++) {
+      fields.forEach(function(f) {
+        const c = (scopeCounts[l] && scopeCounts[l][f.id]) || 0;
+        tot += c;
+        if (f.hit) hits += c;
+      });
+    }
+    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
+  }
+  // Vision: only classifications flagged vision
+  function calcVisao(scopeCounts, nLines) {
+    let hits = 0, tot = 0;
+    for (let l = 0; l < nLines; l++) {
+      fields.forEach(function(f) {
+        if (!f.vision) return;
+        const c = (scopeCounts[l] && scopeCounts[l][f.id]) || 0;
+        tot += c;
+        if (f.hit) hits += c;
+      });
+    }
+    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
+  }
+  // Single line versions
+  function calcOperacionalLine(scopeCounts, li) {
+    let hits = 0, tot = 0;
+    fields.forEach(function(f) {
+      const c = (scopeCounts[li] && scopeCounts[li][f.id]) || 0;
+      tot += c;
+      if (f.hit) hits += c;
+    });
+    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
+  }
+  function calcVisaoLine(scopeCounts, li) {
+    let hits = 0, tot = 0;
+    fields.forEach(function(f) {
+      if (!f.vision) return;
+      const c = (scopeCounts[li] && scopeCounts[li][f.id]) || 0;
+      tot += c;
+      if (f.hit) hits += c;
+    });
+    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
   }
 
   // ── FALSE POSITIVE — independent counter PER LINE ───────────────────
@@ -638,7 +743,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   });
   document.getElementById('add-field-btn').addEventListener('click', () => {
     const nid = nextId++;
-    fields.push({ id: nid, name: 'Nova classificação', color: COLORS[fields.length % COLORS.length] });
+    fields.push({ id: nid, name: 'Nova classificação', color: COLORS[fields.length % COLORS.length], hit: false, vision: false });
     Object.keys(counts).forEach(l => { counts[l][nid] = 0; });
     saveFieldDefs();
     renderEditor(); renderCounters();
@@ -646,21 +751,43 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   function renderEditor() {
     const list = document.getElementById('field-edit-list');
     list.innerHTML = '';
-    fields.forEach(f => {
+    fields.forEach(function(f) {
       const row = document.createElement('div');
-      row.className = 'field-edit-row';
-      row.innerHTML = `
-        <button class="color-dot-btn" data-id="${f.id}" style="background:${f.color}"></button>
-        <input type="text" value="${f.name}" placeholder="Nome" data-id="${f.id}">
-        <button class="field-del-btn" data-id="${f.id}">✕</button>`;
+      row.className = 'field-edit-block';
+      row.innerHTML =
+        '<div class="field-edit-row">' +
+          '<button class="color-dot-btn" data-id="' + f.id + '" style="background:' + f.color + '"></button>' +
+          '<input type="text" value="' + (f.name||'').replace(/"/g,'&quot;') + '" placeholder="Nome" data-id="' + f.id + '">' +
+          '<button class="field-del-btn" data-id="' + f.id + '">\u2715</button>' +
+        '</div>' +
+        '<div class="flag-row">' +
+          '<button class="flag-btn flag-hit' + (f.hit ? ' on' : '') + '" data-flag="hit" data-id="' + f.id + '">' +
+            '\u2713 Acerto</button>' +
+          '<button class="flag-btn flag-vision' + (f.vision ? ' on' : '') + '" data-flag="vision" data-id="' + f.id + '">' +
+            '\uD83D\uDC41 Vis\u00e3o</button>' +
+        '</div>';
       list.appendChild(row);
     });
-    list.querySelectorAll('.color-dot-btn').forEach(b =>
-      b.addEventListener('click', e => openColorPopup(e, parseInt(b.dataset.id))));
-    list.querySelectorAll('input[type=text]').forEach(inp =>
-      inp.addEventListener('input', function () { renameField(parseInt(this.dataset.id), this.value); }));
-    list.querySelectorAll('.field-del-btn').forEach(b =>
-      b.addEventListener('click', () => deleteField(parseInt(b.dataset.id))));
+    list.querySelectorAll('.color-dot-btn').forEach(function(b) {
+      b.addEventListener('click', function(e){ openColorPopup(e, parseInt(b.dataset.id)); });
+    });
+    list.querySelectorAll('input[type=text]').forEach(function(inp) {
+      inp.addEventListener('input', function () { renameField(parseInt(this.dataset.id), this.value); });
+    });
+    list.querySelectorAll('.field-del-btn').forEach(function(b) {
+      b.addEventListener('click', function(){ deleteField(parseInt(b.dataset.id)); });
+    });
+    list.querySelectorAll('.flag-btn').forEach(function(b) {
+      b.addEventListener('click', function() {
+        const id = parseInt(this.dataset.id);
+        const flag = this.dataset.flag;
+        const f = fields.find(function(x){ return x.id === id; });
+        if (!f) return;
+        f[flag] = !f[flag];
+        this.classList.toggle('on', f[flag]);
+        saveFieldDefs();
+      });
+    });
   }
   function deleteField(id) {
     if (fields.length <= 1) return;
@@ -1124,6 +1251,22 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         txt += '    \u2022 ' + (f.name||'\u2014') + ': *' + cnt + '* (' + pct + '%)' + NL;
       });
     }
+    // Consolidated assertividade
+    txt += SEP;
+    txt += '\uD83D\uDCC8 *ASSERTIVIDADE*' + NL;
+    lnames.forEach(function(lname, li) {
+      const o = calcOperacionalLine(counts, li);
+      const v = calcVisaoLine(counts, li);
+      if (o.total === 0) return;
+      txt += '  [' + lname + '] Oper: *' + o.pct.toFixed(1) + '%* (' + o.hits + '/' + o.total + ')';
+      txt += v.total > 0 ? ' | Vis\u00e3o: *' + v.pct.toFixed(1) + '%* (' + v.hits + '/' + v.total + ')' + NL : NL;
+    });
+    if (nL > 1) {
+      const oG = calcOperacional(counts, nL);
+      const vG = calcVisao(counts, nL);
+      txt += '  *GLOBAL* Oper: *' + oG.pct.toFixed(1) + '%* (' + oG.hits + '/' + oG.total + ')';
+      txt += vG.total > 0 ? ' | Vis\u00e3o: *' + vG.pct.toFixed(1) + '%* (' + vG.hits + '/' + vG.total + ')' + NL : NL;
+    }
     const waFPTotal = getTotalFP();
     if (waFPTotal > 0) {
       txt += SEP;
@@ -1249,6 +1392,22 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         </div>
       </div>`;
 
+    // ── Assertividade KPIs ────────────────────────────────────────
+    function kpiHTML(oper, visao) {
+      return '<div class="kpi-row">' +
+        '<div class="kpi-card kpi-oper">' +
+          '<div class="kpi-pct">' + oper.pct.toFixed(1) + '%</div>' +
+          '<div class="kpi-label">Assertividade<br>Operacional</div>' +
+          '<div class="kpi-frac">' + oper.hits + ' / ' + oper.total + '</div>' +
+        '</div>' +
+        '<div class="kpi-card kpi-visao">' +
+          '<div class="kpi-pct">' + (visao.total > 0 ? visao.pct.toFixed(1) + '%' : '\u2014') + '</div>' +
+          '<div class="kpi-label">Assertividade<br>Sistema de Vis\u00e3o</div>' +
+          '<div class="kpi-frac">' + visao.hits + ' / ' + visao.total + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
     // False positive: per-line block builder
     const totalFP = getTotalFP();
     function fpBlockForLine(li) {
@@ -1306,6 +1465,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
           '<div class="page-screen-title">🎯 Linha: ' + lname + ' <span>' + fmtDate(data) + ' · ' + cliente + ' — ' + lTotal + ' plantas</span></div>' +
           (li === 0 ? metaBlock : '') +
           '<div class="total-summary">Total avaliado — ' + lname + ': <strong>' + lTotal + '</strong> plantas</div>' +
+          kpiHTML(calcOperacionalLine(counts, li), calcVisaoLine(counts, li)) +
           '<div class="res-grid">' + lCards + '</div>' +
           (lTotal > 0 ? '<div class="chart-card"><div class="chart-title">' + lname + ' — Distribuição</div><div class="pie-wrap"><canvas id="chart-pie-' + li + '"></canvas></div></div>' : '') +
           fpBlockForLine(li) +
@@ -1326,6 +1486,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
           pdfHeader('Página ' + globalPageNum + ' / ' + totalPages, 'Assertividade Global', fmtDate(data) + ' · ' + cliente) +
           '<div class="page-screen-title">📊 Assertividade Global <span>' + fmtDate(data) + ' · ' + cliente + ' — ' + total + ' plantas</span></div>' +
           '<div class="total-summary">Total geral: <strong>' + total + '</strong> plantas</div>' +
+          kpiHTML(calcOperacional(counts, nLines), calcVisao(counts, nLines)) +
           '<div class="res-grid">' + cardsHTML + '</div>' +
           (total > 0 ? '<div class="chart-card"><div class="chart-title">Global — Distribuição (todas as linhas)</div><div class="pie-wrap"><canvas id="chart-pie-global"></canvas></div></div>' : '') +
           lineBreakdownHTML +
@@ -1777,6 +1938,17 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 })();
 </script>
 
+<!-- Update Available Banner -->
+<div class="update-banner" id="update-banner">
+  <span style="font-size:24px">🔄</span>
+  <div class="update-banner-text">
+    <strong>Nova versão disponível</strong>
+    <span>Atualize para receber as melhorias</span>
+  </div>
+  <button class="update-banner-btn" id="update-btn">Atualizar</button>
+  <button class="update-banner-close" id="update-close">✕</button>
+</div>
+
 <!-- PWA Install Banner -->
 <div class="pwa-banner" id="pwa-banner">
   <span class="pwa-banner-icon">🌱</span>
@@ -1801,12 +1973,74 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   document.getElementById('pwa-manifest').href = './manifest.json';
   document.getElementById('apple-icon').href = './icon-192.png';
 
-  // ── SERVICE WORKER ────────────────────────────────────────────────────
+  // ── SERVICE WORKER + UPDATE DETECTION ────────────────────────────────
+  let waitingWorker = null;
+  const updateBanner = document.getElementById('update-banner');
+  const updateBtn    = document.getElementById('update-btn');
+  const updateClose  = document.getElementById('update-close');
+
+  function showUpdateBanner(worker) {
+    waitingWorker = worker;
+    if (updateBanner) updateBanner.classList.add('show');
+  }
+
+  if (updateBtn) {
+    updateBtn.addEventListener('click', function() {
+      if (updateBanner) updateBanner.classList.remove('show');
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        // reload once the new SW takes control
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function() {
+          if (reloaded) return;
+          reloaded = true;
+          window.location.reload();
+        });
+        // fallback: force reload after short delay
+        setTimeout(function() {
+          if (!reloaded) { reloaded = true; window.location.reload(true); }
+        }, 1200);
+      } else {
+        window.location.reload(true);
+      }
+    });
+  }
+  if (updateClose) {
+    updateClose.addEventListener('click', function() {
+      if (updateBanner) updateBanner.classList.remove('show');
+    });
+  }
+
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then(() => console.log('IrriCheck SW registered'))
-        .catch(e => console.warn('SW:', e));
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').then(function(reg) {
+        console.log('IrriCheck SW registered');
+
+        // Already a worker waiting? show banner immediately
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateBanner(reg.waiting);
+        }
+
+        // New worker found while running
+        reg.addEventListener('updatefound', function() {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function() {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBanner(nw);
+            }
+          });
+        });
+
+        // Check for updates on load, on focus and every 60s
+        reg.update();
+        window.addEventListener('focus', function(){ reg.update(); });
+        document.addEventListener('visibilitychange', function() {
+          if (!document.hidden) reg.update();
+        });
+        setInterval(function(){ reg.update(); }, 60000);
+
+      }).catch(function(e){ console.warn('SW:', e); });
     });
   }
 

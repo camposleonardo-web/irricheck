@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>IrriCheck — Agricef</title>
-<!-- APP VERSION: 1.2.0 -->
+<!-- APP VERSION: 1.4.0 -->
 <meta name="description" content="Avaliação de assertividade e espaçamento do irrigador de mudas de eucalipto">
 <meta name="theme-color" content="#2d6a1f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,6 +86,13 @@ header { background: #fff; padding: 0 16px; display: flex; align-items: center; 
 .header-logo { height: 44px; width: auto; object-fit: contain; flex-shrink: 0; }
 .header-divider { width: 1px; height: 36px; background: rgba(0,0,0,0.15); flex-shrink: 0; }
 .header-app { display: flex; flex-direction: column; justify-content: center; }
+.version-badge {
+  margin-left: auto; flex-shrink: 0;
+  background: var(--green-light); color: var(--green);
+  border: 1px solid rgba(45,106,31,0.3);
+  border-radius: 99px; padding: 3px 10px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+}
 .logo-name { font-size: 17px; font-weight: 800; color: #2d6a1f; letter-spacing: 0.3px; line-height: 1.1; }
 .logo-sub { font-size: 11px; color: #5a6b58; font-weight: 500; line-height: 1.2; }
 
@@ -150,16 +157,18 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 .field-edit-block { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px; }
 .field-edit-block:last-of-type { border-bottom: none; }
 .field-edit-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.flag-row { display: flex; gap: 8px; padding-left: 44px; }
+.flag-row { display: flex; gap: 6px; padding-left: 44px; }
 .flag-btn {
-  flex: 1; padding: 8px 6px; border-radius: var(--radius-sm);
+  flex: 1; padding: 8px 4px; border-radius: var(--radius-sm);
   border: 1.5px solid var(--border2); background: var(--surface3);
-  font-size: 12px; font-weight: 700; color: var(--text2);
+  font-size: 11px; font-weight: 700; color: var(--text2);
   cursor: pointer; touch-action: manipulation; font-family: inherit;
-  transition: all 0.15s;
+  transition: all 0.15s; white-space: nowrap;
 }
-.flag-btn.flag-hit.on { background: var(--green-light); border-color: var(--green-mid); color: var(--green); }
+.flag-btn.flag-hit.on    { background: #e8f5d8; border-color: #4a8a20; color: #2d6a1f; }
+.flag-btn.flag-oper.on   { background: #fdeee0; border-color: #c07a10; color: #8a5010; }
 .flag-btn.flag-vision.on { background: #e3edfa; border-color: #185FA5; color: #14508c; }
+@media (max-width: 400px) { .flag-row { padding-left: 0; } .flag-btn { font-size: 10px; padding: 8px 2px; } }
 .flag-legend { font-size: 11px; color: var(--text2); line-height: 1.45; margin-bottom: 14px; background: var(--surface3); border-radius: var(--radius-sm); padding: 10px 12px; }
 .flag-legend b { color: var(--text); }
 .color-dot-btn { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.8); cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.2); touch-action: manipulation; outline: none; }
@@ -322,7 +331,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
 
 @media print {
   /* Hide everything except resumo */
-  header, .tabs, .btn-next, .btn-reset-full, .action-grid, .share-status, .page-screen-title,
+  header, .tabs, .btn-next, .btn-reset-full, .action-grid, .share-status, .page-screen-title, .version-badge,
   .edit-toggle, .fields-editor, button, .add-sp-btn, .add-field-row,
   .limits-box, #btn-reset, .hist-edit-btn,
   .section-header, .divider { display: none !important; }
@@ -398,6 +407,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
     <span class="logo-name">IrriCheck</span>
     <span class="logo-sub">Avaliação de Campo</span>
   </div>
+  <span class="version-badge" id="version-badge">v1.4.0</span>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -459,11 +469,17 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   <!-- ASSERTIVIDADE -->
   <div id="pane-assertividade" class="pane">
     <button class="edit-toggle" id="toggle-editor-btn">✏️ Editar classificações</button>
+    <div id="cfg-warning" style="display:none;background:#fff4e0;border:1.5px solid #c07a10;border-radius:var(--radius-sm);padding:10px 13px;font-size:12px;color:#8a5010;margin-bottom:14px;line-height:1.4">
+      ⚙️ <b>Configure as classificações</b> — abra o editor e marque, em cada uma: se é <b>✓ Acerto</b>, e se entra na base <b>⚙ Operacional</b> e/ou <b>👁 Visão</b>. Sem isso os percentuais ficarão em 0%.
+    </div>
     <div class="fields-editor" id="fields-editor" style="display:none">
       <div class="fields-editor-title">Classificações de resultado</div>
       <div class="flag-legend">
-        <b>✓ Acerto</b> — conta como sucesso na assertividade.<br>
-        <b>👁 Visão</b> — depende do sistema de visão; entra na base da <i>Assertividade do Sistema de Visão</i>.
+        Configure uma vez — fica salvo no aparelho.<br><br>
+        <b>✓ Acerto</b> — a classificação conta como sucesso.<br>
+        <b>⚙ Operacional</b> — entra na base da Assertividade Operacional.<br>
+        <b>👁 Visão</b> — entra na base da Assertividade do Sistema de Visão.<br><br>
+        <span style="opacity:.85">Cada assertividade = <b>Acertos da base</b> ÷ <b>Total da base</b></span>
       </div>
       <div id="field-edit-list"></div>
       <button class="add-field-row" id="add-field-btn">＋ Nova classificação</button>
@@ -571,15 +587,17 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   const COLORS = ['#2d6a1f','#1a6e3c','#0f6e8c','#185FA5','#5a4db8','#8b3a8b','#b83a5a','#b02020','#c0521a','#8a5010','#7a7a00','#3a6b6b','#444444','#1a3a5c','#6b3a1a'];
 
   // field definitions (shared across all lines)
-  // hit   = conta como acerto na assertividade
-  // vision = depende do sistema de visao (entra na base da assertividade de visao)
+  // hit    = conta como ACERTO (numerador)
+  // oper   = entra na BASE da assertividade Operacional (denominador)
+  // vision = entra na BASE da assertividade de Visao (denominador)
+  // Nada vem pre-selecionado: o usuario configura uma vez e fica salvo.
   let fields = [
-    { id: 1, name: 'Acertou',                     color: '#2d6a1f', hit: true,  vision: true  },
-    { id: 2, name: 'Errou',                        color: '#b02020', hit: false, vision: true  },
-    { id: 3, name: 'Acertou por Tempo',            color: '#185FA5', hit: true,  vision: false },
-    { id: 4, name: 'Linha ou Trator Desalinhado',  color: '#8a5010', hit: false, vision: false },
-    { id: 5, name: 'Desnível de Terreno',          color: '#8b3a8b', hit: false, vision: false },
-    { id: 6, name: 'Padrão de Planta',             color: '#5a4db8', hit: false, vision: false },
+    { id: 1, name: 'Acertou',                     color: '#2d6a1f', hit: false, oper: false, vision: false },
+    { id: 2, name: 'Errou',                        color: '#b02020', hit: false, oper: false, vision: false },
+    { id: 3, name: 'Acertou por Tempo',            color: '#185FA5', hit: false, oper: false, vision: false },
+    { id: 4, name: 'Linha ou Trator Desalinhado',  color: '#8a5010', hit: false, oper: false, vision: false },
+    { id: 5, name: 'Desnível de Terreno',          color: '#8b3a8b', hit: false, oper: false, vision: false },
+    { id: 6, name: 'Padrão de Planta',             color: '#5a4db8', hit: false, oper: false, vision: false },
   ];
   let nextId = 7;
 
@@ -598,9 +616,9 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
       const obj = JSON.parse(raw);
       if (obj && Array.isArray(obj.fields) && obj.fields.length) {
         fields = obj.fields.map(function(f) {
-          // migrate old saved defs that lack the flags
-          if (f.hit === undefined)    f.hit    = /acert/i.test(f.name || '');
-          if (f.vision === undefined) f.vision = /acertou$|errou/i.test((f.name||'').trim());
+          if (f.hit === undefined)    f.hit    = false;
+          if (f.oper === undefined)   f.oper   = false;
+          if (f.vision === undefined) f.vision = false;
           return f;
         });
         nextId = obj.nextId || (Math.max.apply(null, fields.map(function(f){return f.id;})) + 1);
@@ -609,51 +627,29 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   }
 
   // ── ASSERTIVIDADE CALCULATIONS ──────────────────────────────────────
-  // Operational: hits / all counted (false positive excluded by design)
-  function calcOperacional(scopeCounts, nLines) {
-    let hits = 0, tot = 0;
-    for (let l = 0; l < nLines; l++) {
-      fields.forEach(function(f) {
-        const c = (scopeCounts[l] && scopeCounts[l][f.id]) || 0;
-        tot += c;
-        if (f.hit) hits += c;
-      });
-    }
-    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
-  }
-  // Vision: only classifications flagged vision
-  function calcVisao(scopeCounts, nLines) {
-    let hits = 0, tot = 0;
-    for (let l = 0; l < nLines; l++) {
-      fields.forEach(function(f) {
-        if (!f.vision) return;
-        const c = (scopeCounts[l] && scopeCounts[l][f.id]) || 0;
-        tot += c;
-        if (f.hit) hits += c;
-      });
-    }
-    return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
-  }
-  // Single line versions
-  function calcOperacionalLine(scopeCounts, li) {
+  // baseFlag: 'oper' ou 'vision'  |  numerador = classificacoes com hit dentro da base
+  function calcBaseLine(scopeCounts, li, baseFlag) {
     let hits = 0, tot = 0;
     fields.forEach(function(f) {
+      if (!f[baseFlag]) return;
       const c = (scopeCounts[li] && scopeCounts[li][f.id]) || 0;
       tot += c;
       if (f.hit) hits += c;
     });
     return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
   }
-  function calcVisaoLine(scopeCounts, li) {
+  function calcBase(scopeCounts, nLines, baseFlag) {
     let hits = 0, tot = 0;
-    fields.forEach(function(f) {
-      if (!f.vision) return;
-      const c = (scopeCounts[li] && scopeCounts[li][f.id]) || 0;
-      tot += c;
-      if (f.hit) hits += c;
-    });
+    for (let l = 0; l < nLines; l++) {
+      const r = calcBaseLine(scopeCounts, l, baseFlag);
+      hits += r.hits; tot += r.total;
+    }
     return { hits: hits, total: tot, pct: tot > 0 ? (hits / tot * 100) : 0 };
   }
+  function calcOperacionalLine(sc, li) { return calcBaseLine(sc, li, 'oper'); }
+  function calcVisaoLine(sc, li)       { return calcBaseLine(sc, li, 'vision'); }
+  function calcOperacional(sc, n)      { return calcBase(sc, n, 'oper'); }
+  function calcVisao(sc, n)            { return calcBase(sc, n, 'vision'); }
 
   // ── FALSE POSITIVE — independent counter PER LINE ───────────────────
   let falsePositive = {};   // falsePositive[lineIdx] = number
@@ -743,7 +739,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   });
   document.getElementById('add-field-btn').addEventListener('click', () => {
     const nid = nextId++;
-    fields.push({ id: nid, name: 'Nova classificação', color: COLORS[fields.length % COLORS.length], hit: false, vision: false });
+    fields.push({ id: nid, name: 'Nova classificação', color: COLORS[fields.length % COLORS.length], hit: false, oper: false, vision: false });
     Object.keys(counts).forEach(l => { counts[l][nid] = 0; });
     saveFieldDefs();
     renderEditor(); renderCounters();
@@ -763,6 +759,8 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         '<div class="flag-row">' +
           '<button class="flag-btn flag-hit' + (f.hit ? ' on' : '') + '" data-flag="hit" data-id="' + f.id + '">' +
             '\u2713 Acerto</button>' +
+          '<button class="flag-btn flag-oper' + (f.oper ? ' on' : '') + '" data-flag="oper" data-id="' + f.id + '">' +
+            '\u2699 Operacional</button>' +
           '<button class="flag-btn flag-vision' + (f.vision ? ' on' : '') + '" data-flag="vision" data-id="' + f.id + '">' +
             '\uD83D\uDC41 Vis\u00e3o</button>' +
         '</div>';
@@ -786,6 +784,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
         f[flag] = !f[flag];
         this.classList.toggle('on', f[flag]);
         saveFieldDefs();
+        updateCfgWarning();
       });
     });
   }
@@ -917,6 +916,14 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
     const ta = document.getElementById('total-avaliado');
     if (lt) lt.textContent = getLineCount(activeLineIdx);
     if (ta) ta.textContent = getTotalCount();
+    updateCfgWarning();
+  }
+
+  function updateCfgWarning() {
+    const w = document.getElementById('cfg-warning');
+    if (!w) return;
+    const anyFlag = fields.some(function(f){ return f.hit || f.oper || f.vision; });
+    w.style.display = anyFlag ? 'none' : 'block';
   }
 
   // ── FALSE POSITIVE handlers (improvement #3) ──────────────────────
@@ -1919,6 +1926,7 @@ textarea { resize: vertical; min-height: 70px; font-size: 15px; }
   renderLineTabs();
   renderCounters();
   renderFalsePositive();
+  updateCfgWarning();
   populateHistorySelect();
 
   // improvement #6: extra guard against pull-to-refresh on Android
